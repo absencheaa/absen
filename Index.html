@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root { --hijau:#1f8a5b; --merah:#c0392b; --oranye:#b45309; --abu:#6b7280; --garis:#e5e7eb; --bg:#f6f7f9; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:#111; }
+  .wrap { max-width:460px; margin:0 auto; padding:16px 16px 40px; }
+  header { text-align:center; padding:8px 0 14px; }
+  header h1 { font-size:20px; margin:0; }
+  #jam { font-size:40px; font-weight:700; letter-spacing:1px; margin-top:6px; font-variant-numeric:tabular-nums; }
+  #tgl { color:var(--abu); font-size:14px; }
+  .card { background:#fff; border:1px solid var(--garis); border-radius:14px; padding:16px; margin-bottom:12px; }
+  .card h3 { margin:0 0 12px; font-size:16px; }
+  label { display:block; font-size:13px; font-weight:600; margin:0 0 6px; color:#374151; }
+  select, input, textarea { width:100%; font-size:16px; padding:12px; border:1px solid #d1d5db; border-radius:10px; background:#fff; font-family:inherit; }
+  textarea { min-height:70px; resize:vertical; }
+  .row { display:flex; gap:10px; } .row > * { flex:1; }
+  .mt { margin-top:12px; }
+  .toggle { display:flex; background:#eef0f3; border-radius:12px; padding:4px; }
+  .toggle button { flex:1; border:0; background:transparent; padding:12px; font-size:15px; font-weight:600; border-radius:9px; color:#374151; }
+  .toggle button.aktif { background:#fff; color:var(--hijau); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .btn { width:100%; border:0; border-radius:12px; padding:15px; font-size:17px; font-weight:700; cursor:pointer; }
+  .btn-utama { background:var(--hijau); color:#fff; }
+  .btn-merah { background:var(--merah); color:#fff; }
+  .btn:disabled { background:#9ca3af; }
+  .btn-garis { background:#fff; border:2px dashed #cbd5e1; color:#374151; }
+  .status { font-size:14px; display:flex; align-items:center; gap:8px; }
+  .titik { width:10px; height:10px; border-radius:50%; background:#d1d5db; flex:none; }
+  .titik.ok { background:var(--hijau); } .titik.err { background:var(--oranye); }
+  #preview { display:none; width:100%; border-radius:12px; margin-top:10px; }
+  .hasil { display:none; text-align:center; }
+  .hasil h2 { margin:6px 0; font-size:20px; }
+  .hasil.ok h2 { color:var(--hijau); } .hasil.err h2 { color:var(--merah); }
+  .kecil { font-size:12px; color:var(--abu); }
+  .hidden { display:none !important; }
+  .dots { display:flex; justify-content:center; gap:10px; margin:14px 0 6px; flex-wrap:wrap; }
+  .dots span { width:14px; height:14px; border-radius:50%; border:2px solid #9ca3af; }
+  .dots span.isi { background:var(--hijau); border-color:var(--hijau); }
+  .pinmsg { min-height:20px; color:var(--merah); font-size:14px; }
+  .pad { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:8px; }
+  .pad button { font-size:26px; font-weight:600; padding:16px 0; border:0; border-radius:14px; background:#eef0f3; color:#111; cursor:pointer; }
+  .pad button:active { background:#dfe3e8; }
+  .pad .pad-aksi { background:transparent; font-size:22px; color:var(--abu); }
+  .avatar { width:56px; height:56px; border-radius:50%; background:#e8f6ef; color:var(--hijau); font-size:24px; font-weight:700; display:flex; align-items:center; justify-content:center; margin:0 auto 8px; }
+  .krow { display:flex; align-items:center; gap:6px; padding:10px 0; border-bottom:1px solid var(--garis); flex-wrap:wrap; }
+  .krow .nonaktif { color:var(--abu); text-decoration:line-through; }
+  .mini { border:1px solid #d1d5db; background:#fff; border-radius:8px; padding:7px 9px; font-size:13px; cursor:pointer; }
+  .mini.merah { color:var(--merah); border-color:#f1c4bf; }
+  .kodebox { margin-top:12px; padding:14px; border-radius:12px; background:#f3f7f5; text-align:center; }
+  .kode { font-size:32px; font-weight:800; letter-spacing:6px; margin:6px 0 10px; font-family:ui-monospace,Menlo,monospace; }
+  .btn-wa { display:block; background:#25d366; color:#fff; text-decoration:none; text-align:center; }
+  .toggle button { font-size:13px; padding:11px 2px; }
+  .kpihead { display:flex; align-items:center; justify-content:space-between; cursor:pointer; }
+  .kpinilai { font-size:34px; font-weight:800; color:var(--hijau); line-height:1.1; }
+  .kpinilai.minus { color:var(--merah); }
+  .krow .minus { min-width:28px; text-align:right; }
+  .kb { color:#b45309; font-weight:700; text-align:right; min-width:70px; }
+  .tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#111; color:#fff; padding:12px 18px; border-radius:12px; font-size:14px; z-index:60; max-width:90%; }
+  .plus { color:#1d4ed8; font-weight:700; text-align:right; min-width:48px; }
+  .viewer { position:fixed; inset:0; background:rgba(0,0,0,.85); z-index:50; display:flex; align-items:center; justify-content:center; padding:16px; }
+  .viewer.hidden { display:none !important; }
+  .viewer-box { width:100%; max-width:460px; }
+  .viewer-box img { width:100%; max-height:75vh; object-fit:contain; border-radius:12px; background:#000; }
+  .btn-pulang { background:#1d4ed8; color:#fff; }
+  .link { border:0; color:var(--hijau); font-weight:600; font-size:15px; padding:8px; cursor:pointer; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+  .chip { border:1px solid #d1d5db; background:#fff; border-radius:999px; padding:7px 12px; font-size:14px; cursor:pointer; }
+  .chip.aktif { border-color:var(--merah); color:var(--merah); background:#fdf2f1; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:8px 4px; border-bottom:1px solid var(--garis); vertical-align:top; }
+  th { font-size:12px; color:var(--abu); font-weight:600; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .minus { color:var(--merah); font-weight:700; }
+  .tag { font-size:11px; color:var(--oranye); display:block; }
+  .msg { font-size:14px; padding:10px 12px; border-radius:10px; margin-top:10px; }
+  .msg.ok { background:#e8f6ef; color:var(--hijau); } .msg.err { background:#fdf2f1; color:var(--merah); }
+  .kosong { color:var(--abu); font-size:14px; padding:6px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="toko">Absensi</h1>
+    <div id="jam">--:--:--</div>
+    <div id="tgl"></div>
+  </header>
+
+  <!-- ================= KARYAWAN ================= -->
+  <div id="vKaryawan">
+    <!-- Langkah 1: PIN -->
+    <div id="stepPin" class="card" style="text-align:center">
+      <label style="text-align:center;font-size:15px">Masukkan PIN Anda</label>
+      <div id="dots" class="dots"></div>
+      <div id="pinMsg" class="pinmsg"></div>
+      <div class="pad">
+        <button onclick="tekan('1')">1</button><button onclick="tekan('2')">2</button><button onclick="tekan('3')">3</button>
+        <button onclick="tekan('4')">4</button><button onclick="tekan('5')">5</button><button onclick="tekan('6')">6</button>
+        <button onclick="tekan('7')">7</button><button onclick="tekan('8')">8</button><button onclick="tekan('9')">9</button>
+        <button class="pad-aksi" onclick="hapusSemua()" aria-label="Hapus semua">C</button>
+        <button onclick="tekan('0')">0</button>
+        <button class="pad-aksi" onclick="hapus()" aria-label="Hapus">⌫</button>
+      </div>
+      <button id="bLanjut" class="btn btn-utama mt" onclick="lanjut()" disabled>Lanjut</button>
+      <div class="row mt" style="gap:0">
+        <button class="link" onclick="bukaAktivasi()">Aktivasi akun baru</button>
+        <button class="link" onclick="bukaGanti()">Ganti PIN</button>
+      </div>
+    </div>
+
+    <!-- Aktivasi -->
+    <div id="stepAktivasi" class="card hidden">
+      <h3>Aktivasi akun baru</h3>
+      <p class="kecil" style="margin-top:-6px">Masukkan kode dari admin, lalu buat PIN Anda sendiri (6–10 angka). Jangan beri tahu PIN ke siapa pun.</p>
+      <label for="akKode">Kode aktivasi</label>
+      <input id="akKode" type="text" autocomplete="off" autocapitalize="characters" maxlength="8" placeholder="K7P2Q9" style="text-transform:uppercase;letter-spacing:3px">
+      <label for="akPin1" class="mt">PIN baru</label>
+      <input id="akPin1" type="password" inputmode="numeric" maxlength="10" autocomplete="new-password">
+      <label for="akPin2" class="mt">Ulangi PIN baru</label>
+      <input id="akPin2" type="password" inputmode="numeric" maxlength="10" autocomplete="new-password">
+      <button id="bAktivasi" class="btn btn-utama mt" onclick="kirimAktivasi()">Aktifkan</button>
+      <div id="akMsg"></div>
+      <div style="text-align:center"><button class="link" onclick="keAwal()">Kembali</button></div>
+    </div>
+
+    <!-- Ganti PIN -->
+    <div id="stepGanti" class="card hidden">
+      <h3>Ganti PIN</h3>
+      <label for="gLama">PIN lama</label>
+      <input id="gLama" type="password" inputmode="numeric" maxlength="10" autocomplete="current-password">
+      <label for="gBaru1" class="mt">PIN baru (6–10 angka)</label>
+      <input id="gBaru1" type="password" inputmode="numeric" maxlength="10" autocomplete="new-password">
+      <label for="gBaru2" class="mt">Ulangi PIN baru</label>
+      <input id="gBaru2" type="password" inputmode="numeric" maxlength="10" autocomplete="new-password">
+      <button id="bGanti" class="btn btn-utama mt" onclick="kirimGanti()">Simpan PIN baru</button>
+      <div id="gMsg"></div>
+      <p class="kecil">Lupa PIN lama? Minta admin untuk reset PIN.</p>
+      <div style="text-align:center"><button class="link" onclick="keAwal()">Kembali</button></div>
+    </div>
+
+    <!-- Langkah 2: konfirmasi + selfie -->
+    <div id="stepAbsen" class="hidden">
+      <div class="card" style="text-align:center">
+        <div id="avatar" class="avatar"></div>
+        <div id="halo" style="font-size:20px;font-weight:700"></div>
+        <div id="statusTxt" class="kecil" style="font-size:14px;margin-top:2px"></div>
+      </div>
+
+      <div id="kontrolAbsen">
+      <div id="blokLembur" class="card hidden">
+        <label>Anda pulang lebih dari 15 menit setelah jam tutup. Apakah Anda lembur karena masih ada customer?</label>
+        <div class="toggle">
+          <button id="lYa" type="button" onclick="setLembur(true)">Ya, ada customer</button>
+          <button id="lTidak" type="button" onclick="setLembur(false)">Tidak</button>
+        </div>
+        <div class="kecil mt">Jawaban ini dicatat dan bisa diperiksa admin.</div>
+      </div>
+
+      <div class="card">
+        <button class="btn btn-garis" onclick="document.getElementById('kamera').click()">📷 Ambil Selfie</button>
+        <input id="kamera" type="file" accept="image/*" capture="user" class="hidden" onchange="olahFoto(this)">
+        <img id="preview" alt="Pratinjau selfie">
+        <div id="txtFoto" class="kecil mt"></div>
+        <div class="status mt"><span id="dotLok" class="titik"></span><span id="txtLok">Mengambil lokasi…</span></div>
+      </div>
+
+      <button id="kirim" class="btn btn-utama" onclick="kirim()" disabled>Absen Masuk</button>
+      <div style="text-align:center">
+        <button id="bLupaMasuk" class="link kecil hidden" onclick="lupaMasuk()">Lupa absen masuk? Absen pulang saja</button>
+      </div>
+      </div>
+
+      <div class="card mt">
+        <div class="kpihead" onclick="toggleKpi()">
+          <div>
+            <div class="kecil" id="kpiBulan">Poin KPI bulan ini</div>
+            <div id="kpiNilai" class="kpinilai">100</div>
+          </div>
+          <button id="bKpi" class="link">Lihat rincian</button>
+        </div>
+        <div id="kpiList" class="hidden"></div>
+      </div>
+
+      <div id="shareCard" class="card hidden">
+        <div class="kpihead" onclick="toggleShare()">
+          <div>
+            <div class="kecil" id="shareBulan">Share bulan ini</div>
+            <div id="shareNilai" class="kpinilai" style="color:#1d4ed8">0</div>
+          </div>
+          <button id="bShare" class="link">Lihat rincian</button>
+        </div>
+        <div id="shareList" class="hidden"></div>
+      </div>
+
+      <div class="card">
+        <div class="kpihead">
+          <div>
+            <div class="kecil" id="kbBulan">Kasbon bulan ini</div>
+            <div id="kbNilai" class="kpinilai" style="color:#b45309">Rp0</div>
+          </div>
+          <button id="bKbForm" class="mini" onclick="toggleKbForm()">+ Catat kasbon</button>
+        </div>
+        <div id="kbForm" class="hidden mt">
+          <label for="kbJml">Jumlah kasbon (Rp)</label>
+          <input id="kbJml" type="text" inputmode="numeric" placeholder="100.000" oninput="formatRp(this)">
+          <label for="kbKet" class="mt">Keperluan (opsional)</label>
+          <input id="kbKet" type="text" maxlength="200" placeholder="Bayar kos">
+          <button id="kbKirim" class="btn btn-utama mt" onclick="kirimKasbon()">Simpan kasbon</button>
+          <div id="kbMsg"></div>
+          <p class="kecil">Catat setiap kali mengambil uang kasbon di kasir. Catatan ini dilihat oleh admin.</p>
+        </div>
+        <div id="kbList" class="mt"></div>
+      </div>
+
+      <div style="text-align:center">
+        <button id="bKembali" class="link kecil" onclick="keAwal()">Bukan Anda? Kembali</button>
+      </div>
+    </div>
+
+    <!-- Penampil foto bukti -->
+    <div id="viewer" class="viewer hidden" onclick="tutupViewer()">
+      <div class="viewer-box" onclick="event.stopPropagation()">
+        <div id="viewerMsg" class="kecil" style="color:#fff;text-align:center;padding:20px">Memuat foto…</div>
+        <img id="viewerImg" alt="Foto bukti" class="hidden">
+        <button class="btn btn-utama mt" onclick="tutupViewer()">Tutup</button>
+      </div>
+    </div>
+
+    <div id="hasil" class="card hasil">
+      <div id="ikon" style="font-size:48px"></div>
+      <h2 id="hJudul"></h2>
+      <p id="hKet"></p>
+      <button class="btn btn-utama mt" onclick="keAwal()">Selesai</button>
+    </div>
+
+    <div style="text-align:center"><button class="link kecil" onclick="bukaAdmin()">Masuk sebagai admin</button></div>
+  </div>
+
+  <!-- ================= ADMIN ================= -->
+  <div id="vAdmin" class="hidden">
+    <div id="adminLogin" class="card">
+      <h3>Masuk Admin</h3>
+      <input id="aPin" type="password" inputmode="numeric" placeholder="PIN Admin">
+      <button class="btn btn-utama mt" onclick="loginAdmin()">Masuk</button>
+      <div id="aLoginMsg"></div>
+    </div>
+
+    <div id="adminPanel" class="hidden">
+      <div class="toggle tabs" style="margin-bottom:12px">
+        <button id="tabPoin" class="aktif" onclick="tab('poin')">Poin</button>
+        <button id="tabShare" onclick="tab('share')">Share</button>
+        <button id="tabKasbon" onclick="tab('kasbon')">Kasbon</button>
+        <button id="tabHari" onclick="tab('hari')">Hari Ini</button>
+        <button id="tabRekap" onclick="tab('rekap')">Rekap</button>
+        <button id="tabKary" onclick="tab('kary')">Karyawan</button>
+      </div>
+
+      <div id="pKasbon" class="hidden">
+        <div class="card">
+          <div class="kecil" id="akBulan">Total kasbon bulan ini</div>
+          <div id="akTotal" class="kpinilai" style="color:#b45309">Rp0</div>
+          <div id="akRekap" class="mt"></div>
+        </div>
+        <div class="card">
+          <h3>Catat kasbon untuk karyawan</h3>
+          <label for="akNama">Karyawan</label>
+          <select id="akNama"></select>
+          <div class="row mt">
+            <div><label for="akTgl">Tanggal</label><input id="akTgl" type="date"></div>
+            <div><label for="akJml">Jumlah (Rp)</label><input id="akJml" type="text" inputmode="numeric" placeholder="100.000" oninput="formatRp(this)"></div>
+          </div>
+          <label for="akKet" class="mt">Keperluan (opsional)</label>
+          <input id="akKet" type="text" maxlength="200">
+          <button id="akKirim" class="btn btn-utama mt" onclick="simpanKasbonAdmin()">Simpan kasbon</button>
+          <div id="akMsg"></div>
+        </div>
+        <div class="card">
+          <h3>Kasbon terakhir</h3>
+          <div id="akList"></div>
+        </div>
+      </div>
+
+      <div id="pShare" class="hidden">
+        <div class="card">
+          <h3>Input Share</h3>
+          <label for="sNama">Karyawan</label>
+          <select id="sNama"></select>
+          <div class="row mt">
+            <div><label for="sTgl">Tanggal</label><input id="sTgl" type="date"></div>
+            <div><label for="sJml">Share (Rp)</label><input id="sJml" type="text" inputmode="numeric" placeholder="44.640" oninput="formatRp(this)"></div>
+          </div>
+          <div class="mt">
+            <label for="sKet">Keterangan (opsional)</label>
+            <input id="sKet" type="text" maxlength="200" placeholder="Barang yang terjual">
+          </div>
+          <button id="sKirim" class="btn btn-utama mt" onclick="simpanShare()">Simpan Share</button>
+          <div id="sMsg"></div>
+          <p class="kecil">Beberapa share di hari yang sama untuk satu karyawan akan dijumlahkan di laporan.</p>
+        </div>
+        <div class="card">
+          <h3>Share terakhir</h3>
+          <div id="riwayatShare"></div>
+        </div>
+      </div>
+
+      <div id="pPoin">
+        <div class="card">
+          <h3>Beri Poin Minus KPI</h3>
+          <label for="pNama">Karyawan</label>
+          <select id="pNama"></select>
+          <div class="row mt">
+            <div><label for="pTgl">Tanggal</label><input id="pTgl" type="date"></div>
+            <div><label for="pPoinN">Poin minus</label><input id="pPoinN" type="number" inputmode="numeric" min="1" max="100" value="1"></div>
+          </div>
+          <div class="mt">
+            <label for="pAlasan">Alasan</label>
+            <div id="chips" class="chips"></div>
+            <textarea id="pAlasan" placeholder="Tulis alasan, atau pilih di atas lalu tambahkan keterangan"></textarea>
+          </div>
+          <div class="mt">
+            <label>Foto bukti (opsional)</label>
+            <button type="button" class="btn btn-garis" onclick="document.getElementById('pFotoIn').click()">📷 Ambil / pilih foto</button>
+            <input id="pFotoIn" type="file" accept="image/*" class="hidden" onchange="olahBukti(this)">
+            <div id="pFotoWrap" class="hidden" style="position:relative;margin-top:10px">
+              <img id="pFotoPrev" alt="Pratinjau foto bukti" style="width:100%;border-radius:12px">
+              <button type="button" class="mini" style="position:absolute;top:8px;right:8px" onclick="hapusBukti()">Hapus foto</button>
+            </div>
+          </div>
+          <button id="pKirim" class="btn btn-merah mt" onclick="simpanPoin()">Simpan Poin Minus</button>
+          <div id="pMsg"></div>
+        </div>
+        <div class="card">
+          <h3>Poin minus terakhir</h3>
+          <div id="riwayat"></div>
+        </div>
+      </div>
+
+      <div id="pHari" class="card hidden">
+        <h3>Absen hari ini</h3>
+        <div id="hariIni"></div>
+      </div>
+
+      <div id="pRekap" class="card hidden">
+        <h3 id="rJudul">Rekap bulan ini</h3>
+        <div id="rekap"></div>
+        <button id="bLap" class="btn btn-utama mt" onclick="perbaruiLaporan()">Perbarui laporan di Sheet</button>
+        <div id="lMsg"></div>
+        <p class="kecil">Membuat ulang satu tab per karyawan untuk bulan ini di Google Sheet.</p>
+      </div>
+
+      <div id="pKary" class="hidden">
+        <div class="card">
+          <h3>Tambah karyawan</h3>
+          <div class="row">
+            <input id="kNama" type="text" maxlength="40" placeholder="Nama karyawan" style="flex:2">
+            <button class="btn btn-utama" style="flex:1;padding:12px" onclick="tambahKaryawan()">Tambah</button>
+          </div>
+          <div id="kMsg"></div>
+          <div id="kKode" class="kodebox hidden"></div>
+        </div>
+        <div class="card">
+          <h3>Daftar karyawan</h3>
+          <div id="daftarKary"></div>
+        </div>
+      </div>
+
+      <div style="text-align:center">
+        <button class="link" onclick="muatAdmin()">Muat ulang</button>
+        <button class="link" onclick="keluarAdmin()">Keluar admin</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var S = { nama:null, aksi:null, lupaMasuk:false, lembur:null, lat:null, lng:null, akurasi:null, lokasiSelesai:false, foto:null, init:null, adminPin:null };
+var HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+var BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+function $(id){ return document.getElementById(id); }
+function pad(n){ return (n<10?'0':'')+n; }
+function el(tag, txt, cls){ var e=document.createElement(tag); if(txt!==undefined&&txt!==null) e.textContent=txt; if(cls) e.className=cls; return e; }
+
+function tick(){
+  var d = new Date();
+  $('jam').textContent = pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+  $('tgl').textContent = HARI[d.getDay()]+', '+d.getDate()+' '+BULAN[d.getMonth()]+' '+d.getFullYear();
+}
+setInterval(tick, 1000); tick();
+
+/* ---------- Karyawan ---------- */
+var PIN = '';
+google.script.run
+  .withSuccessHandler(function(d){ S.init = d; $('toko').textContent = d.toko; })
+  .withFailureHandler(function(){})
+  .getInitData();
+
+function gambarDots(){
+  var d = $('dots'); d.innerHTML = '';
+  var n = Math.max(6, PIN.length);
+  for (var i=0;i<n;i++){ var s = el('span','', i<PIN.length ? 'isi' : ''); d.appendChild(s); }
+  $('bLanjut').disabled = PIN.length < 6;
+}
+function tekan(x){ if (PIN.length < 10){ PIN += x; $('pinMsg').textContent=''; gambarDots(); } }
+function hapus(){ PIN = PIN.slice(0,-1); gambarDots(); }
+function hapusSemua(){ PIN = ''; gambarDots(); }
+document.addEventListener('keydown', function(e){
+  if ($('stepPin').classList.contains('hidden') || $('vKaryawan').classList.contains('hidden')) return;
+  if (/^\d$/.test(e.key)) tekan(e.key);
+  else if (e.key === 'Backspace') hapus();
+  else if (e.key === 'Enter' && PIN.length >= 6) lanjut();
+});
+gambarDots();
+
+function lanjut(){
+  var b = $('bLanjut'); b.disabled = true; b.textContent = 'Memeriksa…';
+  google.script.run.withSuccessHandler(function(r){
+    b.textContent = 'Lanjut';
+    if (!r.ok){ $('pinMsg').textContent = r.pesan; PIN=''; gambarDots(); return; }
+    S.nama = r.nama; S.aksi = r.aksi; S.lupaMasuk = false; S.status = r.status; S.sesi = r.sesi || 0;
+    $('avatar').textContent = r.nama.charAt(0).toUpperCase();
+    $('halo').textContent = 'Halo, ' + r.nama;
+    isiKpi(r.kpi); isiShare(r.share); isiKasbon(r.kasbon);
+    $('stepPin').classList.add('hidden'); $('stepAbsen').classList.remove('hidden');
+    $('kontrolAbsen').classList.remove('hidden'); $('bKembali').textContent = 'Bukan Anda? Kembali';
+    if (r.status === 'belum') $('statusTxt').textContent = 'Belum absen hari ini';
+    else if (r.status === 'masuk') $('statusTxt').textContent = 'Masuk pukul ' + (r.jamMasuk || '-') + (r.sesi > 1 ? ' (sesi ' + r.sesi + ')' : '');
+    else $('statusTxt').textContent = 'Sudah pulang pukul ' + (r.jamPulang || '-') + '. Kalau masuk kerja lagi, absen masuk di bawah.';
+    aturAksi();
+    ambilLokasi();
+  }).withFailureHandler(function(e){ b.textContent='Lanjut'; b.disabled=false; $('pinMsg').textContent = 'Koneksi bermasalah: ' + e.message; })
+    .cekPin(PIN);
+}
+
+function aturAksi(){
+  var pulang = S.aksi === 'pulang';
+  var k = $('kirim');
+  k.textContent = pulang ? 'Absen Pulang' : (S.status === 'selesai' ? 'Absen Masuk Lagi (sesi ' + (S.sesi + 1) + ')' : 'Absen Masuk');
+  k.className = 'btn ' + (pulang ? 'btn-pulang' : 'btn-utama');
+  $('bLupaMasuk').classList.toggle('hidden', !(S.aksi === 'masuk' && S.status === 'belum' && !S.lupaMasuk));
+  $('blokLembur').classList.toggle('hidden', !perluLembur());
+  cekSiap();
+}
+function lupaMasuk(){
+  S.lupaMasuk = true; S.aksi = 'pulang';
+  $('statusTxt').textContent = 'Lupa absen masuk: jam kerja dicatat 8 jam dan KPI −1';
+  aturAksi();
+}
+
+function lewatTutup(){
+  var t = (S.init && S.init.jamTutup) || '21:00', d = new Date(), p = t.split(':');
+  return d.getHours()*60 + d.getMinutes() > Number(p[0])*60 + Number(p[1]) + 15;
+}
+function perluLembur(){ return S.aksi==='pulang' && lewatTutup(); }
+function setLembur(v){
+  S.lembur = v;
+  $('lYa').className = v===true ? 'aktif' : '';
+  $('lTidak').className = v===false ? 'aktif' : '';
+  cekSiap();
+}
+
+function setLok(st, txt){ $('dotLok').className = 'titik '+(st||''); $('txtLok').textContent = txt; }
+function ambilLokasi(){
+  S.lokasiSelesai = false; S.lat = S.lng = null; cekSiap();
+  if (!navigator.geolocation){ S.lokasiSelesai = true; setLok('err','HP ini tidak mendukung GPS. Absen tetap bisa dikirim.'); cekSiap(); return; }
+  setLok('','Mengambil lokasi…');
+  navigator.geolocation.getCurrentPosition(function(p){
+    S.lat = p.coords.latitude; S.lng = p.coords.longitude; S.akurasi = Math.round(p.coords.accuracy);
+    S.lokasiSelesai = true; setLok('ok','Lokasi didapat (±'+S.akurasi+' m)'); cekSiap();
+  }, function(err){
+    S.lokasiSelesai = true;
+    setLok('err', (err.code===1 ? 'Izin lokasi ditolak.' : 'Lokasi tidak terbaca.') + ' Absen tetap tercatat tanpa lokasi.');
+    cekSiap();
+  }, { enableHighAccuracy:true, timeout:20000, maximumAge:0 });
+}
+
+function olahFoto(input){
+  var f = input.files && input.files[0];
+  input.value = '';
+  if (!f) return;
+  var maks = ((S.init && S.init.maksUmurFoto) || 5) * 60000;
+  if (f.lastModified && (Date.now() - f.lastModified) > maks){
+    S.foto = null; $('preview').style.display='none';
+    $('txtFoto').textContent = 'Foto ini bukan foto baru. Ambil selfie langsung dari kamera.';
+    cekSiap(); return;
+  }
+  var url = URL.createObjectURL(f);
+  var img = new Image();
+  img.onload = function(){
+    var max = 800, w = img.width, h = img.height, sk = Math.min(1, max/Math.max(w,h));
+    var c = document.createElement('canvas'); c.width = Math.round(w*sk); c.height = Math.round(h*sk);
+    var x = c.getContext('2d'); x.drawImage(img,0,0,c.width,c.height);
+    var teks = (S.nama||'-')+' • '+(S.aksi==='masuk'?'MASUK':'PULANG')+' • '+$('tgl').textContent+' '+$('jam').textContent;
+    var fs = Math.max(14, Math.round(c.width/32));
+    x.fillStyle='rgba(0,0,0,.55)'; x.fillRect(0,c.height-fs*2,c.width,fs*2);
+    x.fillStyle='#fff'; x.font='bold '+fs+'px sans-serif'; x.fillText(teks, fs*0.6, c.height-fs*0.65);
+    var data = c.toDataURL('image/jpeg', 0.8);
+    S.foto = data.split(',')[1];
+    $('preview').src = data; $('preview').style.display='block';
+    $('txtFoto').textContent = 'Selfie siap dikirim.';
+    URL.revokeObjectURL(url);
+    cekSiap();
+  };
+  img.onerror = function(){ $('txtFoto').textContent='Foto tidak bisa dibaca, coba lagi.'; };
+  img.src = url;
+}
+
+function cekSiap(){
+  var ok = PIN.length >= 6 && S.lokasiSelesai && S.foto;
+  if (perluLembur() && S.lembur === null) ok = false;
+  $('kirim').disabled = !ok;
+}
+setInterval(function(){ if (!$('stepAbsen').classList.contains('hidden')) aturAksi(); }, 15000);
+
+function kirim(){
+  var b = $('kirim'); b.disabled = true; b.textContent = 'Mengirim…';
+  var p = { pin:PIN, aksiDiharapkan:S.aksi, lupaMasuk:!!S.lupaMasuk,
+    lemburCustomer: perluLembur() && S.lembur === true, lat:S.lat, lng:S.lng, akurasi:S.akurasi, foto:S.foto };
+  google.script.run
+    .withSuccessHandler(function(r){ tampilHasil(r.ok, r.ok?r.pesan:'Absen gagal', r.ok?(r.ket||''):r.pesan); })
+    .withFailureHandler(function(e){ tampilHasil(false,'Absen gagal','Koneksi bermasalah: '+e.message); })
+    .submitAbsen(p);
+}
+
+/* ---------- KPI karyawan & foto bukti ---------- */
+function isiKpi(k){
+  $('kpiList').classList.add('hidden'); $('bKpi').textContent = 'Lihat rincian';
+  if (!k){ $('kpiNilai').textContent = '-'; return; }
+  $('kpiBulan').textContent = 'Poin KPI ' + k.bulan;
+  $('kpiNilai').textContent = k.nilai;
+  $('kpiNilai').className = 'kpinilai' + (k.nilai < k.awal ? ' minus' : '');
+  var w = $('kpiList'); w.innerHTML = '';
+  if (!k.item.length){ w.appendChild(el('div','Tidak ada poin minus bulan ini. Pertahankan!','kosong')); return; }
+  k.item.forEach(function(x){
+    var r = el('div', null, 'krow');
+    var info = el('div'); info.style.flex = '1';
+    info.appendChild(el('div', x.alasan));
+    info.appendChild(el('div', tglIndo(x.tanggal), 'kecil'));
+    r.appendChild(info);
+    if (x.foto){ var b = el('button','📷 Bukti','mini'); b.onclick = function(){ bukaFoto('karyawan', x.foto); }; r.appendChild(b); }
+    r.appendChild(el('div', String(x.poin), 'minus'));
+    w.appendChild(r);
+  });
+}
+function isiShare(x){
+  var c = $('shareCard');
+  $('shareList').classList.add('hidden'); $('bShare').textContent = 'Lihat rincian';
+  if (!x || !x.item.length){ c.classList.add('hidden'); return; }
+  c.classList.remove('hidden');
+  $('shareBulan').textContent = 'Share ' + x.bulan;
+  $('shareNilai').textContent = rupa(x.total);
+  var w = $('shareList'); w.innerHTML = '';
+  x.item.forEach(function(i){
+    var r = el('div', null, 'krow');
+    var info = el('div'); info.style.flex = '1';
+    info.appendChild(el('div', i.ket || 'Share'));
+    info.appendChild(el('div', tglIndo(i.tanggal), 'kecil'));
+    r.appendChild(info);
+    r.appendChild(el('div', rupa(i.jumlah), 'plus'));
+    w.appendChild(r);
+  });
+}
+function toggleShare(){
+  var l = $('shareList'), buka = l.classList.contains('hidden');
+  l.classList.toggle('hidden', !buka); $('bShare').textContent = buka ? 'Tutup' : 'Lihat rincian';
+}
+
+function rpTeks(n){ return 'Rp' + Math.round(Number(n)||0).toLocaleString('id-ID'); }
+function formatRp(inp){
+  var d = inp.value.replace(/[^0-9]/g, '').replace(/^0+/, '');
+  inp.value = d ? Number(d).toLocaleString('id-ID') : '';
+}
+function isiKasbon(k){
+  $('kbForm').classList.add('hidden'); $('bKbForm').textContent = '+ Catat kasbon';
+  $('kbJml').value = ''; $('kbKet').value = ''; pesan('kbMsg', true, '');
+  if (!k){ $('kbNilai').textContent = 'Rp0'; $('kbList').innerHTML = ''; return; }
+  $('kbBulan').textContent = 'Kasbon ' + k.bulan;
+  $('kbNilai').textContent = rpTeks(k.total);
+  var w = $('kbList'); w.innerHTML = '';
+  k.item.forEach(function(x){
+    var r = el('div', null, 'krow');
+    var info = el('div'); info.style.flex = '1';
+    info.appendChild(el('div', x.ket || 'Kasbon'));
+    info.appendChild(el('div', tglIndo(x.tanggal) + (x.oleh === 'Admin' ? ' · dicatat admin' : ''), 'kecil'));
+    r.appendChild(info);
+    r.appendChild(el('div', rpTeks(x.jumlah), 'kb'));
+    w.appendChild(r);
+  });
+}
+function toggleKbForm(){
+  var f = $('kbForm'), buka = f.classList.contains('hidden');
+  f.classList.toggle('hidden', !buka); $('bKbForm').textContent = buka ? 'Batal' : '+ Catat kasbon';
+  if (buka) $('kbJml').focus();
+}
+function kirimKasbon(){
+  var j = $('kbJml').value.replace(/[^0-9]/g, '');
+  if (!j || Number(j) < 1000) return pesan('kbMsg', false, 'Isi jumlah kasbon, minimal Rp1.000.');
+  var b = $('kbKirim'); b.disabled = true; b.textContent = 'Menyimpan…';
+  google.script.run.withSuccessHandler(function(r){
+    b.disabled = false; b.textContent = 'Simpan kasbon';
+    if (!r.ok) return pesan('kbMsg', false, r.pesan);
+    isiKasbon(r.kasbon); pesan('kbMsg', true, '');
+    tampilToast(r.pesan);
+  }).withFailureHandler(function(e){ b.disabled=false; b.textContent='Simpan kasbon'; pesan('kbMsg', false, e.message); })
+    .catatKasbon(PIN, { jumlah: j, ket: $('kbKet').value });
+}
+function tampilToast(t){
+  var d = el('div', t, 'toast'); document.body.appendChild(d);
+  setTimeout(function(){ d.remove(); }, 3000);
+}
+
+function toggleKpi(){
+  var l = $('kpiList'), buka = l.classList.contains('hidden');
+  l.classList.toggle('hidden', !buka); $('bKpi').textContent = buka ? 'Tutup' : 'Lihat rincian';
+}
+function tglIndo(t){ var p = t.split('-'); return Number(p[2]) + ' ' + BULAN[Number(p[1])-1] + ' ' + p[0]; }
+
+function bukaFoto(siapa, id){
+  $('viewer').classList.remove('hidden'); $('viewerImg').classList.add('hidden');
+  $('viewerMsg').classList.remove('hidden'); $('viewerMsg').textContent = 'Memuat foto…';
+  var ok = function(r){
+    if (!r.ok){ $('viewerMsg').textContent = r.pesan; return; }
+    $('viewerImg').src = r.data; $('viewerImg').classList.remove('hidden'); $('viewerMsg').classList.add('hidden');
+  };
+  var gagal = function(e){ $('viewerMsg').textContent = 'Foto tidak bisa dibuka: ' + e.message; };
+  if (siapa === 'admin') google.script.run.withSuccessHandler(ok).withFailureHandler(gagal).lihatBuktiAdmin(S.adminPin, id);
+  else google.script.run.withSuccessHandler(ok).withFailureHandler(gagal).lihatBukti(PIN, id);
+}
+function tutupViewer(){ $('viewer').classList.add('hidden'); $('viewerImg').src = ''; }
+
+function bukaAktivasi(){ $('stepPin').classList.add('hidden'); $('stepAktivasi').classList.remove('hidden'); $('akKode').focus(); }
+function bukaGanti(){ $('stepPin').classList.add('hidden'); $('stepGanti').classList.remove('hidden'); $('gLama').focus(); }
+function pinValid(x){ return /^\d{6,10}$/.test(x); }
+
+function kirimAktivasi(){
+  var kode = $('akKode').value.trim(), p1 = $('akPin1').value, p2 = $('akPin2').value;
+  if (!kode) return pesan('akMsg', false, 'Masukkan kode aktivasi.');
+  if (!pinValid(p1)) return pesan('akMsg', false, 'PIN harus 6–10 angka.');
+  if (p1 !== p2) return pesan('akMsg', false, 'Kedua PIN tidak sama.');
+  var b = $('bAktivasi'); b.disabled = true; b.textContent = 'Memproses…';
+  google.script.run.withSuccessHandler(function(r){
+    b.disabled = false; b.textContent = 'Aktifkan';
+    if (r.ok) tampilHasil(true, 'Akun aktif', r.pesan); else pesan('akMsg', false, r.pesan);
+  }).withFailureHandler(function(e){ b.disabled=false; b.textContent='Aktifkan'; pesan('akMsg', false, e.message); })
+    .aktivasi(kode, p1);
+}
+
+function kirimGanti(){
+  var l = $('gLama').value, p1 = $('gBaru1').value, p2 = $('gBaru2').value;
+  if (!l) return pesan('gMsg', false, 'Masukkan PIN lama.');
+  if (!pinValid(p1)) return pesan('gMsg', false, 'PIN baru harus 6–10 angka.');
+  if (p1 !== p2) return pesan('gMsg', false, 'Kedua PIN baru tidak sama.');
+  var b = $('bGanti'); b.disabled = true; b.textContent = 'Menyimpan…';
+  google.script.run.withSuccessHandler(function(r){
+    b.disabled = false; b.textContent = 'Simpan PIN baru';
+    if (r.ok) tampilHasil(true, 'PIN diganti', r.pesan); else pesan('gMsg', false, r.pesan);
+  }).withFailureHandler(function(e){ b.disabled=false; b.textContent='Simpan PIN baru'; pesan('gMsg', false, e.message); })
+    .gantiPin(l, p1);
+}
+
+function tampilHasil(ok, judul, ket){
+  ['stepPin','stepAbsen','stepAktivasi','stepGanti'].forEach(function(id){ $(id).classList.add('hidden'); });
+  var h = $('hasil'); h.style.display='block'; h.className = 'card hasil '+(ok?'ok':'err');
+  $('ikon').textContent = ok ? '✅' : '⚠️';
+  $('hJudul').textContent = judul; $('hKet').textContent = ket;
+}
+
+function keAwal(){
+  PIN = ''; S.nama = null; S.aksi = null; S.foto = null; S.lupaMasuk = false; S.lembur = null;
+  $('preview').style.display='none'; $('txtFoto').textContent='';
+  $('lYa').className = ''; $('lTidak').className = '';
+  $('hasil').style.display='none'; $('stepAbsen').classList.add('hidden');
+  $('stepAktivasi').classList.add('hidden'); $('stepGanti').classList.add('hidden'); tutupViewer();
+  ['akKode','akPin1','akPin2','gLama','gBaru1','gBaru2'].forEach(function(id){ $(id).value=''; });
+  pesan('akMsg', true, ''); pesan('gMsg', true, '');
+  $('stepPin').classList.remove('hidden');
+  $('pinMsg').textContent=''; gambarDots();
+}
+
+/* ---------- Admin ---------- */
+function bukaAdmin(){ $('vKaryawan').classList.add('hidden'); $('vAdmin').classList.remove('hidden'); $('aPin').focus(); }
+function keluarAdmin(){
+  S.adminPin = null; $('aPin').value='';
+  $('adminPanel').classList.add('hidden'); $('adminLogin').classList.remove('hidden');
+  $('vAdmin').classList.add('hidden'); $('vKaryawan').classList.remove('hidden');
+}
+function pesan(id, ok, txt){ var m=$(id); m.innerHTML=''; if(txt){ var d=el('div',txt,'msg '+(ok?'ok':'err')); m.appendChild(d); } }
+
+function loginAdmin(){
+  var pin = $('aPin').value; if(!pin) return;
+  pesan('aLoginMsg', true, 'Memeriksa…');
+  google.script.run.withSuccessHandler(function(d){
+    if (!d.ok){ pesan('aLoginMsg', false, d.pesan); return; }
+    S.adminPin = pin; pesan('aLoginMsg', true, '');
+    $('adminLogin').classList.add('hidden'); $('adminPanel').classList.remove('hidden');
+    isiAdmin(d, true);
+  }).withFailureHandler(function(e){ pesan('aLoginMsg', false, e.message); }).adminData(pin);
+}
+
+function muatAdmin(){
+  google.script.run.withSuccessHandler(function(d){ if(d.ok) isiAdmin(d,false); else pesan('pMsg',false,d.pesan); })
+    .withFailureHandler(function(e){ pesan('pMsg',false,e.message); }).adminData(S.adminPin);
+}
+
+function isiAdmin(d, awal){
+  if (awal){
+    ['pNama','sNama','akNama'].forEach(function(id){
+      var s = $(id); s.innerHTML=''; s.appendChild(new Option('— Pilih karyawan —',''));
+      d.karyawan.forEach(function(n){ s.appendChild(new Option(n,n)); });
+    });
+    $('pTgl').value = d.tanggal; $('sTgl').value = d.tanggal; $('akTgl').value = d.tanggal;
+    var ch = $('chips'); ch.innerHTML='';
+    d.alasan.forEach(function(a){
+      var b = el('button', a, 'chip'); b.type='button';
+      b.onclick = function(){
+        Array.prototype.forEach.call(ch.children, function(x){ x.classList.remove('aktif'); });
+        b.classList.add('aktif');
+        var t = $('pAlasan').value, bagian = t.split(' — ');
+        $('pAlasan').value = a + (bagian.length>1 ? ' — '+bagian.slice(1).join(' — ') : '');
+      };
+      ch.appendChild(b);
+    });
+  }
+  // Riwayat
+  var r = $('riwayat'); r.innerHTML='';
+  if (!d.poin.length) r.appendChild(el('div','Belum ada poin minus.','kosong'));
+  else {
+    var t = el('table'); var hr = el('tr'); ['Tanggal','Nama / Alasan',''].forEach(function(h,i){ hr.appendChild(el('th',h,i===2?'num':'')); }); t.appendChild(hr);
+    d.poin.forEach(function(p){
+      var tr = el('tr'); tr.appendChild(el('td', p.tanggal.slice(5).split('-').reverse().join('/')));
+      var td = el('td'); td.appendChild(el('div', p.nama)); td.appendChild(el('div', p.alasan, 'kecil'));
+      if (p.foto){ var bf = el('button','📷 Lihat bukti','mini'); bf.style.marginTop='4px'; bf.onclick = function(){ bukaFoto('admin', p.foto); }; td.appendChild(bf); }
+      tr.appendChild(td);
+      tr.appendChild(el('td', String(p.poin), 'num minus')); t.appendChild(tr);
+    });
+    r.appendChild(t);
+  }
+  // Hari ini
+  var h = $('hariIni'); h.innerHTML='';
+  if (!d.hariIni.length) h.appendChild(el('div','Belum ada yang absen hari ini.','kosong'));
+  else {
+    var t2 = el('table'); var h2 = el('tr'); ['Nama','Masuk','Pulang','Jam'].forEach(function(x,i){ h2.appendChild(el('th',x,i===3?'num':'')); }); t2.appendChild(h2);
+    d.hariIni.forEach(function(a){
+      var tr = el('tr'); var td = el('td', a.nama);
+      if (a.toko && !/^Di luar toko/.test(a.toko)) td.appendChild(el('div', a.toko, 'kecil'));
+      if (a.luar) td.appendChild(el('span','Di luar toko ('+a.jarak+')','tag'));
+      tr.appendChild(td); tr.appendChild(el('td', a.masuk)); tr.appendChild(el('td', a.pulang || '–'));
+      if (a.telat > 0) td.appendChild(el('span','Telat '+a.telat+' menit','tag'));
+      tr.appendChild(el('td', a.jam === null ? '–' : angka(a.jam), 'num')); t2.appendChild(tr);
+    });
+    h.appendChild(t2);
+  }
+  // Rekap
+  var parts = d.rekapBulan.split('-'); $('rJudul').textContent = 'Rekap '+BULAN[Number(parts[1])-1]+' '+parts[0];
+  var rk = $('rekap'); rk.innerHTML='';
+  var t3 = el('table'); var h3 = el('tr'); ['Nama','Hari','Jam','Share','KPI'].forEach(function(x,i){ h3.appendChild(el('th',x,i?'num':'')); }); t3.appendChild(h3);
+  d.rekap.forEach(function(a){
+    var tr = el('tr'); tr.appendChild(el('td',a.nama)); tr.appendChild(el('td',String(a.hari),'num'));
+    tr.appendChild(el('td',angka(a.jam),'num')); tr.appendChild(el('td',a.share?rupa(a.share):'–','num'));
+    tr.appendChild(el('td',String(a.kpi),'num'+(a.kpi<100?' minus':''))); t3.appendChild(tr);
+  });
+  rk.appendChild(t3);
+  S.adm = { toko:d.toko, url:d.url };
+  isiDaftar(d.daftar);
+  isiRiwayatShare(d.share || []);
+  isiKasbonAdmin(d.kasbon);
+}
+
+function rupa(x){ return 'Rp' + Math.round(Number(x) || 0).toLocaleString('id-ID'); }
+
+function isiRiwayatShare(list){
+  var w = $('riwayatShare'); w.innerHTML = '';
+  if (!list.length){ w.appendChild(el('div','Belum ada share.','kosong')); return; }
+  list.forEach(function(x){
+    var r = el('div', null, 'krow');
+    var info = el('div'); info.style.flex = '1';
+    info.appendChild(el('div', x.nama));
+    info.appendChild(el('div', tglIndo(x.tanggal) + (x.ket ? ' · ' + x.ket : ''), 'kecil'));
+    r.appendChild(info);
+    r.appendChild(el('div', rupa(x.jumlah), 'plus'));
+    if (x.id){ var b = el('button','Hapus','mini merah'); b.onclick = function(){ hapusShare(x); }; r.appendChild(b); }
+    w.appendChild(r);
+  });
+}
+
+function simpanShare(){
+  var d = { nama:$('sNama').value, tanggal:$('sTgl').value, jumlah:$('sJml').value.replace(/[^0-9]/g, ''), ket:$('sKet').value };
+  if (!d.nama) return pesan('sMsg', false, 'Pilih karyawan.');
+  if (!d.jumlah || Number(d.jumlah) < 100) return pesan('sMsg', false, 'Isi share dalam rupiah, misalnya 44.640.');
+  var b = $('sKirim'); b.disabled = true; b.textContent = 'Menyimpan…';
+  google.script.run.withSuccessHandler(function(r){
+    b.disabled = false; b.textContent = 'Simpan Share'; pesan('sMsg', r.ok, r.pesan);
+    if (r.ok){ $('sJml').value = ''; $('sKet').value = ''; muatAdmin(); }
+  }).withFailureHandler(function(e){ b.disabled=false; b.textContent='Simpan Share'; pesan('sMsg', false, e.message); })
+    .adminTambahShare(S.adminPin, d);
+}
+
+function hapusShare(x){
+  if (!confirmLokal('Hapus share ' + rupa(x.jumlah) + ' milik ' + x.nama + ' (' + tglIndo(x.tanggal) + ')?', 'sMsg')) return;
+  google.script.run.withSuccessHandler(function(r){ pesan('sMsg', r.ok, r.pesan); if (r.ok) muatAdmin(); })
+    .withFailureHandler(function(e){ pesan('sMsg', false, e.message); }).adminHapusShare(S.adminPin, x.id);
+}
+
+function isiDaftar(list){
+  var w = $('daftarKary'); w.innerHTML = '';
+  if (!list.length){ w.appendChild(el('div','Belum ada karyawan.','kosong')); return; }
+  list.forEach(function(k){
+    var r = el('div', null, 'krow');
+    var info = el('div'); info.style.flex = '1';
+    info.appendChild(el('div', k.nama, k.aktif ? '' : 'nonaktif'));
+    var st = !k.aktif ? 'Nonaktif' : (k.punyaPin ? 'Aktif' : 'Menunggu aktivasi · kode ' + (k.kode || '-'));
+    info.appendChild(el('div', st, 'kecil'));
+    r.appendChild(info);
+    if (k.aktif){
+      if (!k.punyaPin && k.kode){
+        var bw = el('button','Kirim kode','mini'); bw.onclick = function(){ tampilKode(k.nama, k.kode); }; r.appendChild(bw);
+      }
+      var b1 = el('button','Reset PIN','mini'); b1.onclick = function(){ resetPin(k.nama); }; r.appendChild(b1);
+      var b2 = el('button','Nonaktifkan','mini merah'); b2.onclick = function(){ setAktif(k.nama, false); }; r.appendChild(b2);
+    } else {
+      var b3 = el('button','Aktifkan','mini'); b3.onclick = function(){ setAktif(k.nama, true); }; r.appendChild(b3);
+    }
+    w.appendChild(r);
+  });
+}
+
+function tampilKode(nama, kode){
+  var box = $('kKode'); box.innerHTML = ''; box.classList.remove('hidden');
+  box.appendChild(el('div','Kode aktivasi untuk '+nama,'kecil'));
+  box.appendChild(el('div', kode, 'kode'));
+  var teks = 'Kode aktivasi absensi ' + (S.adm.toko||'') + ' untuk ' + nama + ': ' + kode +
+    '\nBuka ' + (S.adm.url || 'link aplikasi absensi') + ' lalu tekan "Aktivasi akun baru" dan buat PIN Anda sendiri (6–10 angka).';
+  var a = el('a','Kirim lewat WhatsApp','btn btn-wa'); a.href = 'https://wa.me/?text=' + encodeURIComponent(teks); a.target = '_blank'; a.rel='noopener';
+  box.appendChild(a);
+  var c = el('button','Salin pesan','link'); c.onclick = function(){
+    try { navigator.clipboard.writeText(teks).then(function(){ c.textContent='Tersalin'; }, function(){ c.textContent='Gagal menyalin'; }); } catch(e){ c.textContent='Gagal menyalin'; }
+  };
+  box.appendChild(c);
+  box.scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+function tambahKaryawan(){
+  var nama = $('kNama').value.trim();
+  if (!nama) return pesan('kMsg', false, 'Isi nama karyawan.');
+  pesan('kMsg', true, 'Menyimpan…');
+  google.script.run.withSuccessHandler(function(r){
+    if (!r.ok) return pesan('kMsg', false, r.pesan);
+    pesan('kMsg', true, r.nama + ' ditambahkan. Kirim kode aktivasi berikut ke karyawan.');
+    $('kNama').value = ''; tampilKode(r.nama, r.kode); muatAdmin();
+  }).withFailureHandler(function(e){ pesan('kMsg', false, e.message); }).adminTambahKaryawan(S.adminPin, nama);
+}
+
+function resetPin(nama){
+  if (!confirmLokal('Reset PIN ' + nama + '? PIN lama tidak bisa dipakai lagi.')) return;
+  google.script.run.withSuccessHandler(function(r){
+    if (!r.ok) return pesan('kMsg', false, r.pesan);
+    pesan('kMsg', true, 'PIN ' + r.nama + ' direset. Kirim kode aktivasi baru berikut.');
+    tampilKode(r.nama, r.kode); muatAdmin();
+  }).withFailureHandler(function(e){ pesan('kMsg', false, e.message); }).adminResetPin(S.adminPin, nama);
+}
+
+function setAktif(nama, aktif){
+  if (!aktif && !confirmLokal('Nonaktifkan ' + nama + '? Ia tidak bisa absen lagi, tetapi datanya tetap tersimpan.')) return;
+  google.script.run.withSuccessHandler(function(r){
+    pesan('kMsg', r.ok, r.pesan); if (r.ok) muatAdmin();
+  }).withFailureHandler(function(e){ pesan('kMsg', false, e.message); }).adminSetAktif(S.adminPin, nama, aktif);
+}
+
+/* konfirmasi 2 ketukan (tanpa dialog browser) */
+var _konf = { teks:null, t:0 };
+function confirmLokal(teks, msgId){
+  msgId = msgId || 'kMsg';
+  var now = Date.now();
+  if (_konf.teks === teks && now - _konf.t < 5000){ _konf.teks = null; return true; }
+  _konf = { teks:teks, t:now }; pesan(msgId, false, teks + ' Ketuk sekali lagi untuk konfirmasi.');
+  $(msgId).scrollIntoView({behavior:'smooth', block:'center'});
+  return false;
+}
+
+function angka(x){ return String(Math.round(x*100)/100).replace('.', ','); }
+
+function perbaruiLaporan(){
+  var b = $('bLap'); b.disabled = true; b.textContent = 'Membuat laporan…';
+  google.script.run.withSuccessHandler(function(r){
+    b.disabled = false; b.textContent = 'Perbarui laporan di Sheet'; pesan('lMsg', r.ok, r.pesan);
+  }).withFailureHandler(function(e){
+    b.disabled = false; b.textContent = 'Perbarui laporan di Sheet'; pesan('lMsg', false, e.message);
+  }).adminBuatLaporan(S.adminPin);
+}
+
+function tab(n){
+  ['poin','share','kasbon','hari','rekap','kary'].forEach(function(x){
+    $('p'+x.charAt(0).toUpperCase()+x.slice(1)).classList.toggle('hidden', x!==n);
+    $('tab'+x.charAt(0).toUpperCase()+x.slice(1)).className = x===n?'aktif':'';
+  });
+}
+
+function olahBukti(input){
+  var f = input.files && input.files[0]; input.value = '';
+  if (!f) return;
+  var url = URL.createObjectURL(f), img = new Image();
+  img.onload = function(){
+    var max = 1280, sk = Math.min(1, max/Math.max(img.width, img.height));
+    var c = document.createElement('canvas'); c.width = Math.round(img.width*sk); c.height = Math.round(img.height*sk);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    var data = c.toDataURL('image/jpeg', 0.8);
+    S.bukti = data.split(',')[1];
+    $('pFotoPrev').src = data; $('pFotoWrap').classList.remove('hidden');
+    URL.revokeObjectURL(url);
+  };
+  img.onerror = function(){ pesan('pMsg', false, 'Foto tidak bisa dibaca, coba foto lain.'); };
+  img.src = url;
+}
+function hapusBukti(){ S.bukti = null; $('pFotoPrev').src = ''; $('pFotoWrap').classList.add('hidden'); }
+
+function simpanPoin(){
+  var d = { nama:$('pNama').value, tanggal:$('pTgl').value, poin:$('pPoinN').value, alasan:$('pAlasan').value, foto:S.bukti || '' };
+  if (!d.nama){ pesan('pMsg',false,'Pilih karyawan.'); return; }
+  if (!d.alasan.trim()){ pesan('pMsg',false,'Alasan wajib diisi.'); return; }
+  var b = $('pKirim'); b.disabled = true; b.textContent='Menyimpan…';
+  google.script.run.withSuccessHandler(function(r){
+    b.disabled=false; b.textContent='Simpan Poin Minus';
+    pesan('pMsg', r.ok, r.pesan);
+    if (r.ok){
+      $('pAlasan').value=''; $('pPoinN').value='1'; hapusBukti();
+      Array.prototype.forEach.call($('chips').children, function(x){ x.classList.remove('aktif'); });
+      muatAdmin();
+    }
+  }).withFailureHandler(function(e){ b.disabled=false; b.textContent='Simpan Poin Minus'; pesan('pMsg',false,e.message); })
+    .adminTambahPoin(S.adminPin, d);
+}
+</script>
+</body>
+</html>
